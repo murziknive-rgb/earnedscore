@@ -1,0 +1,18 @@
+grid: {'(32,)': 0.7648314602411341, '(64,)': 0.7637288364589082} chosen: (32,)
+{'seed': 0, 'exp': 'exp1_clean', 'train_null_rate': 0.0, 'cv_auc': 0.7648, 'test_auc_shifted': 0.7484, 'test_auc_clean': 0.7511}
+{'seed': 0, 'exp': 'exp2_uniform01', 'train_null_rate': 0.0998, 'cv_auc': 0.7631, 'test_auc_shifted': 0.7592, 'test_auc_clean': 0.7649}
+{'seed': 0, 'exp': 'exp3_uniform03', 'train_null_rate': 0.306, 'cv_auc': 0.7582, 'test_auc_shifted': 0.7667, 'test_auc_clean': 0.7697}
+{'seed': 0, 'exp': 'exp4_corr31', 'train_null_rate': 0.1447, 'cv_auc': 0.7917, 'test_auc_shifted': 0.7467, 'test_auc_clean': 0.769, 'test_auc_matched_process': 0.8027, 'mask_vs_label_auc_train': 0.5981}
+{'seed': 0, 'exp': 'exp5_corr55_EXPLORATORY', 'train_null_rate': 0.1507, 'cv_auc': 0.8531, 'test_auc_shifted': 0.7032, 'test_auc_clean': 0.7673, 'test_auc_matched_process': 0.8759, 'mask_vs_label_auc_train': 0.7252}
+{'seed': 1, 'exp': 'exp1_clean', 'train_null_rate': 0.0, 'cv_auc': 0.7612, 'test_auc_shifted': 0.7553, 'test_auc_clean': 0.7719}
+{'seed': 1, 'exp': 'exp2_uniform01', 'train_null_rate': 0.1035, 'cv_auc': 0.7506, 'test_auc_shifted': 0.7589, 'test_auc_clean': 0.7703}
+{'seed': 1, 'exp': 'exp3_uniform03', 'train_null_rate': 0.3007, 'cv_auc': 0.7546, 'test_auc_shifted': 0.7595, 'test_auc_clean': 0.7703}
+{'seed': 1, 'exp': 'exp4_corr31', 'train_null_rate': 0.147, 'cv_auc': 0.7748, 'test_auc_shifted': 0.7419, 'test_auc_clean': 0.7723, 'test_auc_matched_process': 0.7873, 'mask_vs_label_auc_train': 0.5994}
+{'seed': 1, 'exp': 'exp5_corr55_EXPLORATORY', 'train_null_rate': 0.1512, 'cv_auc': 0.8439, 'test_auc_shifted': 0.6948, 'test_auc_clean': 0.7708, 'test_auc_matched_process': 0.8565, 'mask_vs_label_auc_train': 0.7234}
+{'seed': 2, 'exp': 'exp1_clean', 'train_null_rate': 0.0, 'cv_auc': 0.7547, 'test_auc_shifted': 0.7572, 'test_auc_clean': 0.769}
+{'seed': 2, 'exp': 'exp2_uniform01', 'train_null_rate': 0.1032, 'cv_auc': 0.7536, 'test_auc_shifted': 0.7521, 'test_auc_clean': 0.7619}
+{'seed': 2, 'exp': 'exp3_uniform03', 'train_null_rate': 0.3062, 'cv_auc': 0.7474, 'test_auc_shifted': 0.7628, 'test_auc_clean': 0.7693}
+{'seed': 2, 'exp': 'exp4_corr31', 'train_null_rate': 0.1497, 'cv_auc': 0.7871, 'test_auc_shifted': 0.747, 'test_auc_clean': 0.7706, 'test_auc_matched_process': 0.7908, 'mask_vs_label_auc_train': 0.6051}
+{'seed': 2, 'exp': 'exp5_corr55_EXPLORATORY', 'train_null_rate': 0.1517, 'cv_auc': 0.8521, 'test_auc_shifted': 0.6957, 'test_auc_clean': 0.7602, 'test_auc_matched_process': 0.8498, 'mask_vs_label_auc_train': 0.7281}
+
+wrote /Users/nikolayvengerov/Documents/projects/earnedscore/experiments/missingness_shift/results_taiwan.json in 29.4s

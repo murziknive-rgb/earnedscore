@@ -32,6 +32,11 @@ def main(argv=None) -> int:
 
     args = parser.parse_args(argv)
 
+    if args.command == "check" and all(
+        v is None for v in (args.precision, args.recall, args.f1, args.accuracy)
+    ):
+        parser.error("provide at least one of --precision --recall --f1 --accuracy")
+
     if args.command == "check":
         report = check_metrics(
             precision=args.precision,
@@ -53,7 +58,12 @@ def main(argv=None) -> int:
         )
 
     print(report)
-    return 1 if report.overall == IMPOSSIBLE else 0
+    # Exit codes: 0=OK (all checks ran and passed), 1=IMPOSSIBLE,
+    # 2=WARN, 3=UNVERIFIED. Anything nonzero deserves a human look;
+    # an uncheckable input must never be indistinguishable from a pass.
+    from earnedscore.consistency import OK, UNVERIFIED, WARN
+
+    return {OK: 0, IMPOSSIBLE: 1, WARN: 2, UNVERIFIED: 3}[report.overall]
 
 
 if __name__ == "__main__":

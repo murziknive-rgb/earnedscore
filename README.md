@@ -20,9 +20,10 @@ matching many predicted minutes against single true events, crediting one long
 prediction as over a thousand separate true positives. Nothing in the stack
 objected. A person had to disbelieve the number.
 
-That failure class is common. A study of 108,000 public notebooks found data
-leakage — models graded on information they shouldn't have seen — in roughly
-**1 in 8 notebooks**, and in a third of the notebooks that scale their data
+That failure class is common. A study of 108,000 public notebooks found some
+form of data leakage — models graded on information they shouldn't have seen —
+in nearly **1 in 3 notebooks**; the fit-before-split family alone appears in
+roughly 1 in 8, and in a third of the notebooks that scale their data
 ([Yang et al., ASE 2022](https://arxiv.org/abs/2209.03345)).
 
 ## Layer 1 — arithmetic consistency (working today)
@@ -48,6 +49,8 @@ print(check_metrics(precision=0.90, recall=0.95, f1=0.882))
 # overall: IMPOSSIBLE
 #   [IMPOSSIBLE] f1-harmonic: F1=0.882 cannot arise from precision=0.9 and
 #   recall=0.95: their harmonic mean lies in [0.8950, 0.9525]
+#   [UNVERIFIED] solvability: confusion-matrix solvability not checked:
+#   needs n_pos plus at least one metric
 # (the interval is wide because 0.90 as a float reads as one decimal place;
 #  pass decimals=2 or decimals=3 to tighten it)
 ```
@@ -78,18 +81,26 @@ acceptable, a false accusation is not.
 - **Fit-before-split severing:** re-runs training code with statistics that
   were computed from test rows recomputed from training rows only, and
   reports the reported-vs-earned delta.
-- **Demonstration:** a four-experiment study (design: David Vengerov) showing
-  a model trained on label-correlated missingness crater below *both*
-  uniform-corruption controls when the missingness pattern shifts at test
-  time.
+- **Demonstration (RUN — see `experiments/missingness_shift/`):** a
+  five-experiment study (design: David Vengerov) on the Kaggle Taiwan
+  credit-card default dataset, 3 seeds. Cross-validation ranked the
+  leakage-poisoned model best in the table (CV AUC 0.785 vs 0.760 clean)
+  while the shifted held-out test ranked it worst (0.745); at stronger
+  label-correlation (an arm labeled exploratory) the gap widens to
+  CV 0.850 vs 0.698 true. Dataset chosen by a pre-stated load-bearing
+  criterion (`probe_datasets.py`); all expectations pre-registered in the
+  run script's docstring before training.
 
 ## Install
 
 ```bash
-pip install git+https://github.com/NICKHANDLE/earnedscore
-# or, from a clone:
+# from a clone (GitHub link lands when the repo goes public this week):
 pip install -e ".[dev]" && pytest
 ```
+
+CLI exit codes: `0` all checks ran and passed, `1` IMPOSSIBLE, `2` WARN,
+`3` UNVERIFIED — an input the tool could not check is never
+indistinguishable from a pass.
 
 ## Honesty notes
 

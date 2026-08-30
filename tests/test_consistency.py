@@ -174,3 +174,92 @@ def test_solver_matches_brute_force():
             f"solver disagrees with brute force for p={p}, r={r}, f1={f}: "
             f"solver_feasible={got}, brute_force={expected}"
         )
+
+
+# ----------------------------------------- review-fix regression tests
+
+
+def test_scientific_notation_not_false_impossible():
+    """Review CRITICAL: 1e-05 must be read as 5-decimal rounding, not 6.
+    TP=1 on 80,000 events gives recall 1.25e-05, which honestly rounds
+    to 1e-05 — this must not be flagged."""
+    report = check_event_counts(n_true_events=80000, recall=1e-05)
+    assert report.overall != IMPOSSIBLE
+
+
+def test_claimed_tp_contradicting_recall_is_impossible():
+    """Review MAJOR: claimed TP=5 with recall=0.9 on 10 events (implies
+    TP=9) previously passed as OK."""
+    report = check_event_counts(n_true_events=10, claimed_tp=5, recall=0.9)
+    assert report.overall == IMPOSSIBLE
+
+
+def test_precision_without_n_pred_is_unverified_not_silent():
+    """Review MAJOR: an ignorable precision must leave an UNVERIFIED trace."""
+    report = check_event_counts(n_true_events=39, claimed_tp=30, precision=0.123)
+    assert UNVERIFIED in levels(report, "precision-granularity")
+    assert report.overall != OK
+
+
+def test_n_pos_zero_with_recall_is_unverified():
+    """Review MAJOR: recall on zero positives is 0/0, not solvable-OK."""
+    report = check_metrics(recall=0.9, n_pos=0, n_neg=100)
+    assert UNVERIFIED in levels(report, "solvability")
+    assert report.overall != OK
+
+
+def test_garbage_counts_raise_not_accuse():
+    """Review MINOR: invalid input must raise ValueError, never IMPOSSIBLE."""
+    import pytest
+    with pytest.raises(ValueError):
+        check_metrics(recall=0.9, n_pos=-5)
+    with pytest.raises(ValueError):
+        check_metrics(precision=0.9, n_pos=10.5)
+    with pytest.raises(ValueError):
+        check_metrics(precision="0.9")
+
+
+def test_feasible_and_clean_semantics():
+    """Review MAJOR: WARN and UNVERIFIED must not read as 'clean'."""
+    warned = check_metrics(accuracy=0.85, n_pos=100, n_neg=900)
+    assert warned.feasible and not warned.clean
+    unverified = check_metrics(f1=0.9)
+    assert unverified.feasible and not unverified.clean
+
+
+def test_recall_alone_reports_ok_not_nothing_to_check():
+    """Review MINOR: a feasible recall provided alone must be reported as a
+    check that ran and passed."""
+    report = check_event_counts(n_true_events=10, recall=0.8)
+    assert OK in levels(report, "recall-granularity")
+    assert not levels(report, "event-counts")
+
+
+def test_round_trip_never_impossible():
+    """Property: metrics honestly rounded from a real confusion matrix are
+    never IMPOSSIBLE, at any rounding depth."""
+    rng = random.Random(7)
+    for _ in range(60):
+        n_pos, n_neg = rng.randint(1, 40), rng.randint(1, 160)
+        tp, fp = rng.randint(0, n_pos), rng.randint(0, n_neg)
+        if tp + fp == 0:
+            continue
+        fn = n_pos - tp
+        for d in (1, 2, 3, 4):
+            report = check_metrics(
+                precision=round(tp / (tp + fp), d),
+                recall=round(tp / n_pos, d),
+                f1=round(0.0 if tp == 0 else 2 * tp / (2 * tp + fp + fn), d),
+                n_pos=n_pos,
+                n_neg=n_neg,
+            )
+            assert report.overall != IMPOSSIBLE, (n_pos, n_neg, tp, fp, d)
+
+
+def test_cli_exit_codes():
+    """Review MAJOR: 0=OK, 1=IMPOSSIBLE, 2=WARN, 3=UNVERIFIED."""
+    from earnedscore.cli import main
+    assert main(["events", "--n-true", "39", "--claimed-tp", "1431"]) == 1
+    assert main(["events", "--n-true", "10", "--claimed-tp", "8", "--recall", "0.8"]) == 0
+    assert main(["check", "--accuracy", "0.85", "--n-pos", "100", "--n-neg", "900"]) == 2
+    assert main(["check", "--f1", "0.9"]) == 3

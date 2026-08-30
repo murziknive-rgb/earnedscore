@@ -1,0 +1,31 @@
+{
+  "probe": [
+    {
+      "dataset": "GiveMeSomeCredit",
+      "actual_name": "GiveMeSomeCredit",
+      "n_rows": 150000,
+      "n_features": 10,
+      "base_rate": 0.06684,
+      "feature": "RevolvingUtilizationOfUnsecuredLines",
+      "feature_natural_nan_rate": 0.0,
+      "auc_full": 0.8639,
+      "auc_feature_alone": 0.7832,
+      "auc_without_feature": 0.8417,
+      "load_bearing_drop": 0.0222
+    },
+    {
+      "dataset": "42477",
+      "actual_name": "default-of-credit-card-clients",
+      "n_rows": 30000,
+      "n_features": 23,
+      "base_rate": 0.2212,
+      "feature": "x6",
+      "feature_natural_nan_rate": 0.0,
+      "auc_full": 0.7746,
+      "auc_feature_alone": 0.7089,
+      "auc_without_feature": 0.7459,
+      "load_bearing_drop": 0.0286
+    }
+  ],
+  "runtime_s": 27.6
+}

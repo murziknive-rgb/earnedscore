@@ -10,7 +10,7 @@ toward feasibility — a metric is only ever declared IMPOSSIBLE when no
 combination of true values inside those rounding intervals could produce it.
 False accusations are worse than misses; that bias is deliberate.
 
-Prior art: mlscorecheck (Fazekas & Kovacs) does offline consistency-testing of
+Prior art: mlscorecheck (Fazekas & Kovács) does offline consistency-testing of
 reported scores across many ML setups.  This module is a small, dependency-free
 runtime take on the same family of checks, built to sit inside an agent loop.
 """
@@ -50,8 +50,15 @@ class Report:
         return max((f.level for f in self.findings), key=lambda l: _LEVEL_ORDER[l])
 
     @property
-    def ok(self) -> bool:
-        return self.overall in (OK, WARN)
+    def feasible(self) -> bool:
+        """True unless some check PROVED the reported numbers impossible."""
+        return self.overall != IMPOSSIBLE
+
+    @property
+    def clean(self) -> bool:
+        """True only when every check that ran passed and nothing was
+        UNVERIFIED or WARN — the only state that means 'nothing to see'."""
+        return self.overall == OK
 
     def add(self, level: str, check: str, detail: str) -> None:
         self.findings.append(Finding(level, check, detail))
@@ -63,13 +70,36 @@ class Report:
 
 
 def _decimals_of(value: float) -> int:
-    """Infer how many decimal places a reported value was rounded to."""
+    """Infer how many decimal places a reported value was rounded to.
+
+    Scientific notation infers from the exponent alone (1e-05 is treated as
+    rounded to 5 decimals), which is the GENEROUS reading — assuming more
+    precision than the reporter used would manufacture false accusations.
+    """
     text = repr(float(value))
     if "e" in text or "E" in text:
-        return 6
+        return max(0, -int(text.lower().partition("e")[2]))
     if "." not in text:
         return 0
     return min(len(text.split(".")[1]), 6)
+
+
+def _validate_counts(**counts) -> None:
+    for name, v in counts.items():
+        if v is None:
+            continue
+        if isinstance(v, bool) or not isinstance(v, int):
+            raise ValueError(f"{name} must be an integer, got {v!r}")
+        if v < 0:
+            raise ValueError(f"{name} must be non-negative, got {v}")
+
+
+def _validate_metrics(**metrics) -> None:
+    for name, v in metrics.items():
+        if v is None:
+            continue
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            raise ValueError(f"{name} must be a number, got {v!r}")
 
 
 def _interval(value: float, decimals: Optional[int]) -> Tuple[float, float]:
@@ -107,6 +137,8 @@ def check_metrics(
     silently skipped.
     """
     report = Report()
+    _validate_metrics(precision=precision, recall=recall, f1=f1, accuracy=accuracy)
+    _validate_counts(n_pos=n_pos, n_neg=n_neg)
     named = {
         "precision": precision,
         "recall": recall,
@@ -180,7 +212,14 @@ def check_metrics(
         )
 
     # -- Integer confusion-matrix solvability ------------------------------
-    if n_pos is not None and any(v is not None for v in (precision, recall, f1, accuracy)):
+    if n_pos == 0 and recall is not None:
+        report.add(
+            UNVERIFIED,
+            "solvability",
+            "recall is undefined on zero positives (0/0); a reported recall "
+            "cannot have been computed with n_pos=0 — check the counts",
+        )
+    elif n_pos is not None and any(v is not None for v in (precision, recall, f1, accuracy)):
         solvable, example, note = _solve_confusion(
             precision, recall, f1, accuracy, n_pos, n_neg, decimals
         )
@@ -313,6 +352,12 @@ def check_event_counts(
     one-to-one value is 0.03.
     """
     report = Report()
+    _validate_counts(
+        n_true_events=n_true_events,
+        n_predicted_events=n_predicted_events,
+        claimed_tp=claimed_tp,
+    )
+    _validate_metrics(precision=precision, recall=recall)
 
     ceiling = n_true_events
     if n_predicted_events is not None:
@@ -331,41 +376,98 @@ def check_event_counts(
         else:
             report.add(OK, "tp-ceiling", f"claimed TP={claimed_tp} is within the ceiling of {ceiling}")
 
-    implied_tp_r: Optional[Tuple[float, float]] = None
+    # Integer-TP interval implied by recall.
+    tp_from_r: Optional[Tuple[int, int]] = None
     if recall is not None:
-        r_lo, r_hi = _interval(recall, decimals)
-        implied_tp_r = (r_lo * n_true_events, r_hi * n_true_events)
-        if _ceil(implied_tp_r[0]) > _floor(implied_tp_r[1]):
+        if n_true_events == 0:
             report.add(
-                IMPOSSIBLE,
+                UNVERIFIED,
                 "recall-granularity",
-                f"recall={recall} is unreachable on {n_true_events} true events: "
-                f"no integer TP lies in [{implied_tp_r[0]:.3f}, {implied_tp_r[1]:.3f}]",
+                "recall is undefined on zero true events (0/0) — check the counts",
             )
-
-    if precision is not None and n_predicted_events is not None:
-        p_lo, p_hi = _interval(precision, decimals)
-        implied_tp_p = (p_lo * n_predicted_events, p_hi * n_predicted_events)
-        if _ceil(implied_tp_p[0]) > _floor(implied_tp_p[1]):
-            report.add(
-                IMPOSSIBLE,
-                "precision-granularity",
-                f"precision={precision} is unreachable on {n_predicted_events} "
-                f"predicted events",
-            )
-        if implied_tp_r is not None:
-            lo = max(_ceil(implied_tp_r[0]), _ceil(implied_tp_p[0]), 0)
-            hi = min(_floor(implied_tp_r[1]), _floor(implied_tp_p[1]), ceiling)
+        else:
+            r_lo, r_hi = _interval(recall, decimals)
+            lo = max(0, _ceil(r_lo * n_true_events))
+            hi = min(n_true_events, _floor(r_hi * n_true_events))
             if lo > hi:
                 report.add(
                     IMPOSSIBLE,
-                    "tp-reconciliation",
-                    f"no single integer TP satisfies recall={recall} on "
-                    f"{n_true_events} true events AND precision={precision} on "
-                    f"{n_predicted_events} predictions",
+                    "recall-granularity",
+                    f"recall={recall} is unreachable on {n_true_events} true events: "
+                    f"no integer TP lies in [{r_lo * n_true_events:.3f}, "
+                    f"{r_hi * n_true_events:.3f}]",
                 )
             else:
-                report.add(OK, "tp-reconciliation", f"TP={lo} satisfies both reported metrics")
+                tp_from_r = (lo, hi)
+                report.add(
+                    OK,
+                    "recall-granularity",
+                    f"recall={recall} is reachable (implies TP in [{lo}, {hi}])",
+                )
+
+    # Integer-TP interval implied by precision.
+    tp_from_p: Optional[Tuple[int, int]] = None
+    if precision is not None:
+        if n_predicted_events is None:
+            report.add(
+                UNVERIFIED,
+                "precision-granularity",
+                "cannot check precision: needs n_predicted_events",
+            )
+        else:
+            p_lo, p_hi = _interval(precision, decimals)
+            lo = max(0, _ceil(p_lo * n_predicted_events))
+            hi = min(n_predicted_events, _floor(p_hi * n_predicted_events))
+            if lo > hi:
+                report.add(
+                    IMPOSSIBLE,
+                    "precision-granularity",
+                    f"precision={precision} is unreachable on {n_predicted_events} "
+                    f"predicted events",
+                )
+            else:
+                tp_from_p = (lo, hi)
+                report.add(
+                    OK,
+                    "precision-granularity",
+                    f"precision={precision} is reachable (implies TP in [{lo}, {hi}])",
+                )
+
+    # Reconcile every pair of independent TP constraints.
+    def _reconcile(name: str, a: Tuple[int, int], b: Tuple[int, int], what: str) -> None:
+        lo, hi = max(a[0], b[0]), min(a[1], b[1], ceiling)
+        if lo > hi:
+            report.add(IMPOSSIBLE, name, what)
+        else:
+            report.add(OK, name, f"TP={lo} satisfies both")
+
+    if claimed_tp is not None and tp_from_r is not None:
+        _reconcile(
+            "tp-vs-recall",
+            (claimed_tp, claimed_tp),
+            tp_from_r,
+            f"claimed TP={claimed_tp} contradicts recall={recall} on "
+            f"{n_true_events} true events (implies TP in "
+            f"[{tp_from_r[0]}, {tp_from_r[1]}])",
+        )
+    if claimed_tp is not None and tp_from_p is not None:
+        _reconcile(
+            "tp-vs-precision",
+            (claimed_tp, claimed_tp),
+            tp_from_p,
+            f"claimed TP={claimed_tp} contradicts precision={precision} on "
+            f"{n_predicted_events} predicted events (implies TP in "
+            f"[{tp_from_p[0]}, {tp_from_p[1]}])",
+        )
+    if tp_from_r is not None and tp_from_p is not None:
+        _reconcile(
+            "tp-reconciliation",
+            tp_from_r,
+            tp_from_p,
+            f"no single integer TP satisfies recall={recall} on "
+            f"{n_true_events} true events AND precision={precision} on "
+            f"{n_predicted_events} predictions",
+        )
 
     if not report.findings:
         report.add(
