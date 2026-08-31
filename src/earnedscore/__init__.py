@@ -1,8 +1,8 @@
-"""earnedscore — checks whether a reported ML score could have been earned.
+"""earnedscore — sanity checks for reported ML metrics.
 
-Layer 1 (this release): arithmetic consistency of reported metrics.
-Layers 2-3 (in progress): missingness-shift stress testing and
-counterfactual re-execution of leaky pipelines.
+Answers one question: could this reported result have been produced by
+any real confusion matrix? See the repository's experiments/ directory
+for the two studies that motivated it.
 """
 
 from earnedscore.consistency import (
