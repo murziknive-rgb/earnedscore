@@ -109,10 +109,15 @@ indistinguishable from a pass.
   (Fazekas & Kovács). Layer 1 is a lightweight, dependency-free runtime take
   on that family of checks, built to sit inside an agent loop; the novel
   parts of this project are layers 2–3.
-- **AI-assisted, human-verified:** much of this code is written with an AI
-  assistant. The invariant definitions, the hand-verification of flagged
-  cases, and every number in this README are checked by a person — that
-  division of labor is the project's own thesis applied to itself.
+- **AI-assisted, verification state disclosed:** much of this code is
+  written with an AI assistant. What a person has independently verified so
+  far: the full test suite on a clean machine, the experiment re-run from
+  scratch (byte-identical results), the summary table recomputed from the
+  raw per-run records, and every headline claim re-checked seed by seed.
+  What is still owed: a line-by-line human design review of the experiment
+  code, with a signed memo in this repo. This note will be updated when it
+  lands — stating exactly what has and hasn't been human-checked, instead
+  of rounding up, is the project's own thesis applied to itself.
 
 ## License
 
