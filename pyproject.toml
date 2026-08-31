@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "earnedscore"
-version = "0.1.0"
+version = "1.0.0"
 description = "Checks whether a reported ML score could have been earned: arithmetic consistency now, leakage severing next."
 readme = "README.md"
 license = { text = "MIT" }
