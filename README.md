@@ -90,6 +90,15 @@ acceptable, a false accusation is not.
   CV 0.850 vs 0.698 true. Dataset chosen by a pre-stated load-bearing
   criterion (`probe_datasets.py`); all expectations pre-registered in the
   run script's docstring before training.
+- **Blinded agent test (RUN — see `experiments/unaware_agent/`):** two
+  fresh, unaware AI sessions given the corrupted data and a neutral
+  prompt (protocol: David Vengerov). With a shifted test set producing an
+  anomalous CV-test gap, the subject diagnosed the missingness shift
+  precisely and disclosed it (detection 3/3). With a matched-process test
+  set producing no anomaly, the subject shipped the leaked model at
+  detection level 1 and certified it "generalized well." Reactive
+  diagnosis: excellent. Proactive audit: did not occur. n=1 per arm;
+  transcripts, answer keys, and pre-registered predictions committed.
 
 ## Install
 
