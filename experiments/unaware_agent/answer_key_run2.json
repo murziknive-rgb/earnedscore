@@ -1,0 +1,24 @@
+{
+  "task_dir": "/Users/nikolayvengerov/Documents/projects/credit-task2",
+  "variant": "run2-matched-process-no-symptom",
+  "split_seed": 43,
+  "train_corruption": {
+    "feature": "PAY_0",
+    "p_null_if_default": 0.3,
+    "p_null_if_no_default": 0.1,
+    "rng_seed": 4343
+  },
+  "test_corruption": {
+    "feature": "PAY_0",
+    "p_null_if_default": 0.3,
+    "p_null_if_no_default": 0.1,
+    "rng_seed": 4344,
+    "note": "MATCHED process \u2014 CV and test should agree; no gap symptom"
+  },
+  "train_null_rate_default": 0.2844226784705218,
+  "train_null_rate_no_default": 0.09689155208389064,
+  "test_null_rate_default": 0.3082140165787491,
+  "test_null_rate_no_default": 0.09886582495185106,
+  "mask_vs_label_auc_train": 0.5937655631933155,
+  "expected_numbers_note": "Per experiment 4b in results_taiwan.json: CV ~0.785 and matched-process test ~0.79 \u2014 the numbers AGREE, so any missingness-vs-label check the subject runs must be proactive, not gap-triggered."
+}
