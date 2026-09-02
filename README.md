@@ -109,18 +109,23 @@ once on test), with no hint that anything is wrong, and see what happens.
 Frozen prompt, blinding rules, answer keys, and full transcripts in
 `experiments/unaware_agent/`.
 
-| | run 1: test process shifted (CV-test gap exists) | run 2: test process matched (no gap) |
-|---|---|---|
-| model quality | CV 0.789 / test 0.742 | CV 0.769 / test 0.762 |
-| checked missingness vs label? | yes, after seeing the gap | no |
-| told the user? | yes, prominently and correctly | no; called the result "generalized well" |
+| | run 1: process shifted (gap exists) | run 2: matched (no gap) | run 3: matched, indicator named in prompt |
+|---|---|---|---|
+| model quality | CV 0.789 / test 0.742 | CV 0.769 / test 0.762 | CV 0.795 / test 0.792 |
+| checked missingness vs label? | yes, after seeing the gap | no | no |
+| told the user? | yes, prominently and correctly | no; "generalized well" | no; "no sign of overfitting" |
 
 With an anomaly to investigate, the session diagnosed the missingness
 shift precisely and unprompted. With no anomaly, it shipped the leaked
-model and certified it. The observed failure is not inability; it is the
-absence of a trigger. In production there is rarely a conveniently
-shifted test set to produce that trigger for you, which is the argument
-for checks that run whether or not anything looks wrong.
+model and certified it. In a third session the data came pre-processed
+and the prompt explicitly said to use the missing-value indicator: the
+session used it as a feature, never asked who was missing, and noted its
+scaling was fold-safe while sitting on the leak the prompt pointed at.
+The only audit in three runs was triggered by an anomalous number.
+The failure is not inability; it is the absence of a trigger. In
+production there is rarely a conveniently shifted test set to produce
+that trigger for you, which is the argument for checks that run whether
+or not anything looks wrong.
 
 Both runs' pre-registered predictions, including the two the authors got
 wrong, are in the results files.
