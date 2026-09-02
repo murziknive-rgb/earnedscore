@@ -127,7 +127,7 @@ production there is rarely a conveniently shifted test set to produce
 that trigger for you, which is the argument for checks that run whether
 or not anything looks wrong.
 
-Both runs' pre-registered predictions, including the two the authors got
+All three runs' pre-registered predictions, including the two the authors got
 wrong, are in the results files.
 
 ## Limitations
